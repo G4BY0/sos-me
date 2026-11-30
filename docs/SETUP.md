@@ -34,7 +34,13 @@ Te devuelve algo como `id = "a1b2c3..."`. Copiá ese id en `wrangler.toml`, reem
 
 ## 4. Cargar los secretos
 
-Cada comando te pide que pegues el valor:
+**Forma fácil (Windows):** corré el script. Genera solo los secretos aleatorios y te pide el token del bot:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\secrets.ps1
+```
+
+**A mano:** cada comando te pide que pegues el valor:
 
 ```bash
 npx wrangler secret put BOT_TOKEN        # el token de BotFather

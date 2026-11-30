@@ -13,14 +13,17 @@ run_worker_first = ["/api/*", "/tg/*", "/setup"]
 # Creala con:  npx wrangler kv namespace create SOS_KV   y pegá el id acá.
 [[kv_namespaces]]
 binding = "SOS_KV"
-id = "PEGA_ACA_EL_ID_DEL_KV"
+id = "e3e845ea01da41c7802a93f74c30d488"
+
+# Cuando tengas el dominio en Cloudflare, descomentá esto y volvé a hacer `npm run deploy`:
+# routes = [{ pattern = "sos.me", custom_domain = true }]
 
 # Revisa una vez por día si toca rotar el código (12:00 UTC = 09:00 Argentina).
 [triggers]
 crons = ["0 12 * * *"]
 
 [vars]
-PUBLIC_URL = "https://sos.me"
+PUBLIC_URL = "https://sos-me.gabyguereta.workers.dev"   # cambialo a "https://sos.me" cuando conectes el dominio
 TIMEZONE = "America/Argentina/Buenos_Aires"
 AUTO_ROTATE_DAYS = "7"   # "0" para desactivar la rotación automática
 LIVE_MINUTES = "15"      # cuánto dura la ubicación en vivo después de un SOS
