@@ -1,13 +1,13 @@
 {
   "name": "SOS",
   "short_name": "SOS",
-  "description": "Un botón. Tu ubicación, al instante, a quien te cuida.",
+  "description": "One button. Your location, instantly, to the person who's got your back.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "orientation": "portrait",
-  "lang": "es",
+  "lang": "en",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
   ]

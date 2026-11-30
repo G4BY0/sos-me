@@ -1,6 +1,6 @@
 // Minimal service worker: lets the page open even with a weak signal.
 // Never caches /api (alerts always go to the network).
-const CACHE = 'sos-v1';
+const CACHE = 'sos-v2';
 const SHELL = ['/', '/styles.css', '/app.js', '/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

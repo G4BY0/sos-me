@@ -1,7 +1,5 @@
 # Using the bot (cheat sheet)
 
-> The bot replies in Spanish. This guide explains what each command does.
-
 ## Day to day
 
 1. **Before going out:** send `/share` and forward the message to your friend.
@@ -11,7 +9,7 @@
 4. **You receive:**
    - a message with their name, time, Google Maps link, battery and note;
    - a map with their **live location** that keeps moving for 15 minutes.
-5. **If they tap "I'm OK" ("Estoy bien"):** you get a ✅ and the live map stops.
+5. **If they tap "I'm OK":** you get a ✅ and the live map stops.
 6. **When you don't want them bothering you anymore:** `/reset`. Their phone is deactivated.
 
 ## Commands

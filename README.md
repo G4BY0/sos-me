@@ -27,9 +27,6 @@ When you no longer want that person to be able to send you alerts, just send **`
 a new code is generated and **every previously activated phone is locked out**.
 On top of that, the code **rotates automatically every 7 days**.
 
-> The web page and the bot speak Spanish (the app was built for use in Argentina).
-> All user-facing text lives in `public/index.html`, `public/app.js` and `src/worker.js` if you want to translate it.
-
 ## Features
 
 | | |

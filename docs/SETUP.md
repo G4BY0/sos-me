@@ -74,7 +74,7 @@ It should show `"ok": true` twice (webhook and commands).
 ## 6. Tell the bot you're the owner
 
 1. Send anything to your bot (e.g. `/start`).
-2. Since it doesn't know who you are yet, it replies with *"Este bot es privado. Tu chat id es: 123456789"* (your chat id).
+2. Since it doesn't know who you are yet, it replies: *"This bot is private. If you're the owner, your chat id is: 123456789"*.
 3. Save it:
    ```bash
    npx wrangler secret put OWNER_CHAT_ID   # paste that number

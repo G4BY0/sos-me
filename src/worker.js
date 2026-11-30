@@ -51,10 +51,10 @@ export default {
         chat_id: env.OWNER_CHAT_ID,
         parse_mode: 'HTML',
         text:
-          `🔄 <b>Pasaron ${days} días: código nuevo</b>\n\n` +
-          `Código: <code>${next.code}</code>\n` +
-          `Todos los dispositivos anteriores quedaron desactivados.\n\n` +
-          `Usá /share para mandarle el acceso a alguien.`,
+          `🔄 <b>${days} days passed: new code</b>\n\n` +
+          `Code: <code>${next.code}</code>\n` +
+          `All previous devices have been deactivated.\n\n` +
+          `Use /share to send someone access.`,
       }),
     );
   },
@@ -156,20 +156,20 @@ async function sos(req, env) {
   const ip = req.headers.get('cf-connecting-ip') || 'x';
   if (!(await rateLimit(env, `rl:sos:${ip}`, 10, 600))) return json({ error: 'too_many' }, 429);
 
-  const name = clean(b.name, 40) || 'Alguien';
+  const name = clean(b.name, 40) || 'Someone';
   const note = clean(b.note, 200);
   const pos = validPos(b);
-  const when = new Date().toLocaleString('es-AR', { timeZone: env.TIMEZONE || 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' });
+  const when = new Date().toLocaleString('en-US', { timeZone: env.TIMEZONE || 'America/Argentina/Buenos_Aires', dateStyle: 'short', timeStyle: 'short' });
 
-  const lines = [`🆘 <b>SOS de ${esc(name)}</b>`, `🕐 ${when}`];
+  const lines = [`🆘 <b>SOS from ${esc(name)}</b>`, `🕐 ${when}`];
   if (pos) {
-    lines.push(`📍 <a href="${mapsUrl(pos)}">Abrir en Google Maps</a>${pos.acc ? ` · ±${Math.round(pos.acc)} m` : ''}`);
+    lines.push(`📍 <a href="${mapsUrl(pos)}">Open in Google Maps</a>${pos.acc ? ` · ±${Math.round(pos.acc)} m` : ''}`);
   } else {
-    lines.push('📍 <i>Sin ubicación todavía — llega apenas el teléfono la consiga.</i>');
+    lines.push('📍 <i>No location yet — it will arrive as soon as the phone gets one.</i>');
   }
-  if (Number.isFinite(b.battery)) lines.push(`🔋 Batería ${Math.round(b.battery * 100)}%`);
+  if (Number.isFinite(b.battery)) lines.push(`🔋 Battery ${Math.round(b.battery * 100)}%`);
   if (note) lines.push(`📝 ${esc(note)}`);
-  lines.push('', `<i>Ubicación en vivo durante ${liveMinutes(env)} min.</i>`);
+  lines.push('', `<i>Live location for ${liveMinutes(env)} min.</i>`);
 
   const msg = await tg(env, 'sendMessage', {
     chat_id: env.OWNER_CHAT_ID,
@@ -223,7 +223,7 @@ async function safe(req, env) {
   await tg(env, 'sendMessage', {
     chat_id: env.OWNER_CHAT_ID,
     parse_mode: 'HTML',
-    text: `✅ <b>${esc(alert.name)} avisó que está bien.</b>`,
+    text: `✅ <b>${esc(alert.name)} says they're OK.</b>`,
     reply_to_message_id: alert.textId || undefined,
   });
   alert.closed = true;
@@ -245,24 +245,24 @@ async function sendLive(env, pos, replyTo) {
 
 /* ───────────────────────── Telegram bot ───────────────────────── */
 
-const HELP = `<b>🆘 caution.men — comandos</b>
+const HELP = `<b>🆘 caution.men — commands</b>
 
-/code — ver el código actual
-/share — mensaje listo para reenviar a un amigo
-/reset — código nuevo y <b>desactiva todos</b> los dispositivos
-/setcode ABC123 — elegir vos el código (también desactiva todo)
-/status — estado general
-/pause — apagar el botón SOS (nadie puede mandar alertas)
-/resume — volver a prenderlo
-/test — mandarte una alerta de prueba
-/help — esta ayuda
+/code — show the current code
+/share — ready-to-forward message for a friend
+/reset — new code and <b>deactivates all</b> devices
+/setcode ABC123 — choose the code yourself (also deactivates everything)
+/status — overall status
+/pause — turn the SOS button off (nobody can send alerts)
+/resume — turn it back on
+/test — send yourself a sample alert
+/help — this help
 
-<b>Cómo funciona</b>
-1. Le pasás a alguien la web + el código (/share).
-2. Lo pone una vez: su celu queda activado ${DEVICE_DAYS} días.
-3. Si toca SOS te llega acá su nombre y ubicación en vivo.
-4. Cuando ya no querés que te moleste: /reset.
-El código también se renueva solo cada {ROTATE} días.`;
+<b>How it works</b>
+1. Give someone the link + the code (/share).
+2. They enter it once: their phone stays activated for ${DEVICE_DAYS} days.
+3. If they press SOS, you get their name and live location here.
+4. When you don't want them bothering you anymore: /reset.
+The code also rotates automatically every {ROTATE} days.`;
 
 async function webhook(req, env, ctx) {
   if (req.headers.get('x-telegram-bot-api-secret-token') !== env.WEBHOOK_SECRET) return new Response('forbidden', { status: 403 });
@@ -275,7 +275,7 @@ async function webhook(req, env, ctx) {
   const reply = (text) => tg(env, 'sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true });
 
   if (chatId !== String(env.OWNER_CHAT_ID)) {
-    ctx.waitUntil(reply(`Este bot es privado.\n\nSi sos el dueño, tu chat id es: <code>${chatId}</code>\nGuardalo como secreto <code>OWNER_CHAT_ID</code>.`));
+    ctx.waitUntil(reply(`This bot is private.\n\nIf you're the owner, your chat id is: <code>${chatId}</code>\nSave it as the <code>OWNER_CHAT_ID</code> secret.`));
     return new Response('ok');
   }
 
@@ -288,28 +288,28 @@ async function webhook(req, env, ctx) {
   switch (cmd) {
     case '/start':
     case '/help':
-      await reply(HELP.replace('{ROTATE}', rotateDays ? String(rotateDays) : '∞ (rotación automática apagada)'));
+      await reply(HELP.replace('{ROTATE}', rotateDays ? String(rotateDays) : '∞ (automatic rotation off)'));
       break;
 
     case '/code': {
-      await reply(`🔑 Código actual: <code>${state.code}</code>\n${rotateInfo(state, rotateDays)}`);
+      await reply(`🔑 Current code: <code>${state.code}</code>\n${rotateInfo(state, rotateDays)}`);
       break;
     }
 
     case '/share':
-      await reply(`Reenviá el mensaje de abajo 👇`);
+      await reply(`Forward the message below 👇`);
       await reply(
-        `🆘 Si te perdés o necesitás ayuda, entrá a ${url}\n` +
-          `Código: <code>${state.code}</code>\n\n` +
-          `Lo ponés una vez y queda guardado. Si pasa algo, mantené apretado el botón SOS y me llega tu ubicación.`,
+        `🆘 If you get lost or need help, go to ${url}\n` +
+          `Code: <code>${state.code}</code>\n\n` +
+          `Enter it once and it stays saved. If anything happens, press and hold the SOS button and I'll get your location.`,
       );
       break;
 
     case '/reset': {
       const next = await rotate(env, state);
       await reply(
-        `🔄 <b>Listo.</b> Todos los dispositivos quedaron desactivados.\n\n` +
-          `Código nuevo: <code>${next.code}</code>\nUsá /share para pasárselo a alguien.`,
+        `🔄 <b>Done.</b> All devices have been deactivated.\n\n` +
+          `New code: <code>${next.code}</code>\nUse /share to send it to someone.`,
       );
       break;
     }
@@ -317,52 +317,52 @@ async function webhook(req, env, ctx) {
     case '/setcode': {
       const code = normCode(args.join(''));
       if (code.length < 4 || code.length > 12) {
-        await reply('Usá: <code>/setcode ABC123</code> (4 a 12 letras/números)');
+        await reply('Usage: <code>/setcode ABC123</code> (4 to 12 letters/digits)');
         break;
       }
       await rotate(env, state, code);
-      await reply(`✅ Código nuevo: <code>${code}</code>\nTodos los dispositivos anteriores quedaron desactivados.`);
+      await reply(`✅ New code: <code>${code}</code>\nAll previous devices have been deactivated.`);
       break;
     }
 
     case '/status':
       await reply(
-        `<b>Estado</b>\n` +
-          `• Botón SOS: ${state.paused ? '⏸ en pausa' : '🟢 activo'}\n` +
-          `• Código: <code>${state.code}</code>\n` +
+        `<b>Status</b>\n` +
+          `• SOS button: ${state.paused ? '⏸ paused' : '🟢 active'}\n` +
+          `• Code: <code>${state.code}</code>\n` +
           `• ${rotateInfo(state, rotateDays)}\n` +
-          `• Activaciones con este código: ${state.unlocks || 0}\n` +
-          `• Último SOS: ${state.lastSos ? new Date(state.lastSos).toLocaleString('es-AR', { timeZone: env.TIMEZONE || 'America/Argentina/Buenos_Aires' }) : 'nunca'}`,
+          `• Activations with this code: ${state.unlocks || 0}\n` +
+          `• Last SOS: ${state.lastSos ? new Date(state.lastSos).toLocaleString('en-US', { timeZone: env.TIMEZONE || 'America/Argentina/Buenos_Aires' }) : 'never'}`,
       );
       break;
 
     case '/pause':
       await saveState(env, { ...state, paused: true });
-      await reply('⏸ Botón SOS en pausa. Nadie puede mandarte alertas. /resume para volver.');
+      await reply('⏸ SOS button paused. Nobody can send you alerts. /resume to turn it back on.');
       break;
 
     case '/resume':
       await saveState(env, { ...state, paused: false });
-      await reply('🟢 Botón SOS activo de nuevo.');
+      await reply('🟢 SOS button active again.');
       break;
 
     case '/test':
-      await reply(`🆘 <b>SOS de Prueba</b>\n🕐 ahora\n📍 <a href="https://maps.google.com/?q=-34.6037,-58.3816">Abrir en Google Maps</a> · ±12 m\n🔋 Batería 80%\n\n<i>Esto es una prueba, así se ven las alertas.</i>`);
+      await reply(`🆘 <b>SOS from Test</b>\n🕐 now\n📍 <a href="https://maps.google.com/?q=-34.6037,-58.3816">Open in Google Maps</a> · ±12 m\n🔋 Battery 80%\n\n<i>This is a test — this is what alerts look like.</i>`);
       await tg(env, 'sendLocation', { chat_id: chatId, latitude: -34.6037, longitude: -58.3816 });
       break;
 
     default:
-      await reply('No conozco ese comando. Mandá /help.');
+      await reply('Unknown command. Send /help.');
   }
   return new Response('ok');
 }
 
 function rotateInfo(state, rotateDays) {
-  if (!rotateDays) return 'Rotación automática apagada.';
+  if (!rotateDays) return 'Automatic rotation is off.';
   const left = Math.max(0, state.rotatedAt + rotateDays * DAY - Date.now());
   const d = Math.floor(left / DAY);
   const h = Math.floor((left % DAY) / 3_600_000);
-  return `Se renueva solo en ${d} d ${h} h.`;
+  return `Rotates automatically in ${d} d ${h} h.`;
 }
 
 /** GET /setup?key=WEBHOOK_SECRET — registers the webhook and the command menu. */
@@ -376,15 +376,15 @@ async function setup(url, env) {
   });
   const cmds = await tg(env, 'setMyCommands', {
     commands: [
-      { command: 'help', description: 'Cómo funciona y lista de comandos' },
-      { command: 'code', description: 'Ver el código actual' },
-      { command: 'share', description: 'Mensaje para pasarle a un amigo' },
-      { command: 'reset', description: 'Código nuevo + desactivar a todos' },
-      { command: 'setcode', description: 'Elegir el código a mano' },
-      { command: 'status', description: 'Estado general' },
-      { command: 'pause', description: 'Apagar el botón SOS' },
-      { command: 'resume', description: 'Prender el botón SOS' },
-      { command: 'test', description: 'Alerta de prueba' },
+      { command: 'help', description: 'How it works and command list' },
+      { command: 'code', description: 'Show the current code' },
+      { command: 'share', description: 'Message to send a friend' },
+      { command: 'reset', description: 'New code + deactivate everyone' },
+      { command: 'setcode', description: 'Choose the code manually' },
+      { command: 'status', description: 'Overall status' },
+      { command: 'pause', description: 'Turn the SOS button off' },
+      { command: 'resume', description: 'Turn the SOS button on' },
+      { command: 'test', description: 'Test alert' },
     ],
   });
   return json({ webhook: hook, commands: cmds });

@@ -57,19 +57,19 @@ function setLoc(state, text) {
 }
 
 function startWatch() {
-  if (!('geolocation' in navigator)) return setLoc('bad', 'Sin GPS');
+  if (!('geolocation' in navigator)) return setLoc('bad', 'No GPS');
   if (watchId !== null) return;
-  setLoc('wait', 'Buscando ubicación…');
+  setLoc('wait', 'Finding location…');
   watchId = navigator.geolocation.watchPosition(
     (p) => {
       lastPos = p;
-      setLoc('ok', `Ubicación lista · ±${Math.round(p.coords.accuracy)} m`);
+      setLoc('ok', `Location ready · ±${Math.round(p.coords.accuracy)} m`);
     },
     (e) => {
       if (e.code === e.PERMISSION_DENIED) {
         navigator.geolocation.clearWatch(watchId);
         watchId = null;
-        setLoc('bad', 'Ubicación bloqueada');
+        setLoc('bad', 'Location blocked');
       }
     },
     { enableHighAccuracy: true, maximumAge: 10_000, timeout: 30_000 },
@@ -80,9 +80,9 @@ async function initLocation() {
   try {
     const perm = await navigator.permissions?.query({ name: 'geolocation' });
     if (perm?.state === 'granted') return startWatch();
-    if (perm?.state === 'denied') return setLoc('bad', 'Ubicación bloqueada');
+    if (perm?.state === 'denied') return setLoc('bad', 'Location blocked');
   } catch {}
-  setLoc('', 'Activar ubicación');
+  setLoc('', 'Turn on location');
 }
 
 async function waitForPos(ms) {
@@ -101,7 +101,7 @@ async function boot() {
   if (!token || exp < Date.now()) return toLock();
 
   const r = await api('/api/check');
-  if (r.status === 401) return toLock('Tu acceso venció. Pedí el código nuevo.');
+  if (r.status === 401) return toLock('Your access expired. Ask for the new code.');
   if (r.data.paused) return show('s-paused');
 
   const active = JSON.parse(store.get(LS.alert) || 'null');
@@ -119,9 +119,9 @@ function toLock(msg = '') {
 function toReady() {
   document.body.dataset.mode = '';
   const name = store.get(LS.name) || '';
-  $('#hello').textContent = name ? `Hola, ${name}` : 'Hola';
+  $('#hello').textContent = name ? `Hi, ${name}` : 'Hi';
   const note = store.get(LS.note);
-  $('#note-t').textContent = note || 'Agregar nota';
+  $('#note-t').textContent = note || 'Add a note';
   show('s-ready');
   initLocation();
 }
@@ -137,8 +137,8 @@ $('#f-lock').addEventListener('submit', async (e) => {
   const code = $('#in-code').value.trim();
   const name = $('#in-name').value.trim();
   const err = $('#lock-err');
-  if (!code) return fail('Ingresá el código.', '#in-code');
-  if (!name) return fail('Decinos tu nombre.', '#in-name');
+  if (!code) return fail('Enter the code.', '#in-code');
+  if (!name) return fail('Tell us your name.', '#in-name');
 
   const btn = $('#btn-unlock');
   btn.classList.add('loading');
@@ -155,9 +155,9 @@ $('#f-lock').addEventListener('submit', async (e) => {
     vibrate(20);
     return r.data.paused ? show('s-paused') : toReady();
   }
-  if (r.status === 401) return fail('Código incorrecto.', '#in-code');
-  if (r.status === 429) return fail('Demasiados intentos. Probá en unos minutos.');
-  return fail('Sin conexión. Probá de nuevo.');
+  if (r.status === 401) return fail('Wrong code.', '#in-code');
+  if (r.status === 429) return fail('Too many attempts. Try again in a few minutes.');
+  return fail('No connection. Try again.');
 
   function fail(msg, focus) {
     err.textContent = msg;
@@ -185,7 +185,7 @@ function holdBegin(e) {
   startWatch(); // ask for location permission right away if needed
   holdStart = performance.now();
   sosBtn.classList.add('holding');
-  hint.textContent = 'Seguí manteniendo…';
+  hint.textContent = 'Keep holding…';
   hint.classList.add('go');
   vibrate(15);
   raf = requestAnimationFrame(tick);
@@ -208,7 +208,7 @@ function holdEnd(fired = false) {
   holdStart = 0;
   sosBtn.classList.remove('holding');
   hint.classList.remove('go');
-  hint.textContent = fired ? '' : 'Mantené presionado';
+  hint.textContent = fired ? '' : 'Press and hold';
   ring.style.transition = 'stroke-dashoffset .45s cubic-bezier(.22,1,.36,1)';
   ring.style.strokeDashoffset = String(RING_LEN);
   setTimeout(() => (ring.style.transition = ''), 460);
@@ -224,7 +224,7 @@ sosBtn.addEventListener('keyup', (e) => (e.key === ' ' || e.key === 'Enter') && 
 
 $('#chip-loc').addEventListener('click', () => {
   if ($('#chip-loc .led').classList.contains('bad')) {
-    toast('Activá la ubicación en los ajustes del navegador', 3600);
+    toast('Enable location in your browser settings', 3600);
   }
   startWatch();
 });
@@ -263,7 +263,7 @@ async function trigger() {
       startTracking();
       return;
     }
-    if (r.status === 401) return toLock('Tu acceso venció. Llamá al 911 si es urgente.');
+    if (r.status === 401) return toLock('Your access expired. Call 911 if it\'s urgent.');
     if (r.status === 423) return show('s-paused');
     setSent('retry', i);
     await sleep(Math.min(3000 + i * 1000, 10_000));
@@ -281,19 +281,19 @@ function setSent(state, attempt = 0) {
   const eb = $('#sent-eyebrow');
   eb.classList.toggle('ok', state === 'sent');
   if (state === 'sending') {
-    eb.textContent = 'Enviando…';
-    $('#sent-title').textContent = 'Avisando ahora.';
-    $('#sent-lede').textContent = 'Si es seguro, quedate donde estás.';
+    eb.textContent = 'Sending…';
+    $('#sent-title').textContent = 'Alerting now.';
+    $('#sent-lede').textContent = 'If it\'s safe, stay where you are.';
   } else if (state === 'retry') {
-    eb.textContent = 'Sin conexión';
-    $('#sent-title').textContent = 'Reintentando…';
-    $('#sent-lede').textContent = `Intento ${attempt + 2}. No cierres esta página. Si podés, llamá al 911.`;
+    eb.textContent = 'No connection';
+    $('#sent-title').textContent = 'Retrying…';
+    $('#sent-lede').textContent = `Attempt ${attempt + 2}. Don't close this page. If you can, call 911.`;
   } else {
-    eb.textContent = 'Alerta enviada';
-    $('#sent-title').textContent = 'Ya le avisamos.';
+    eb.textContent = 'Alert sent';
+    $('#sent-title').textContent = 'They\'ve been notified.';
     $('#sent-lede').textContent = lastPos
-      ? 'Le llegó tu nombre y tu ubicación. Si es seguro, quedate donde estás.'
-      : 'Le llegó tu nombre. Tu ubicación se manda apenas el celular la consiga — activala si te la pide.';
+      ? 'They got your name and location. If it\'s safe, stay where you are.'
+      : 'They got your name. Your location will be sent as soon as your phone gets it — allow it if asked.';
   }
 }
 
@@ -317,7 +317,7 @@ function startTracking() {
       stopTracking();
       store.del(LS.alert);
       $('#live').hidden = true;
-      $('#sent-lede').textContent = 'La ubicación en vivo terminó. Podés mandar otra alerta si hace falta.';
+      $('#sent-lede').textContent = 'Live location ended. You can send another alert if needed.';
     }
   };
   tickClock();
@@ -352,16 +352,16 @@ $('#btn-safe').addEventListener('click', async () => {
   btn.disabled = true;
   const r = await api('/api/safe', { id: alert?.id });
   btn.disabled = false;
-  if (!r.ok && r.status !== 401) return toast('No se pudo enviar. Probá de nuevo.');
+  if (!r.ok && r.status !== 401) return toast('Couldn\'t send. Try again.');
   stopTracking();
   alert = null;
   store.del(LS.alert);
   vibrate(30);
   document.body.dataset.mode = 'safe';
   $('#orb').classList.add('safe');
-  $('#sent-eyebrow').textContent = 'Todo bien';
-  $('#sent-title').textContent = 'Le avisamos que estás bien.';
-  $('#sent-lede').textContent = 'Dejamos de compartir tu ubicación.';
+  $('#sent-eyebrow').textContent = 'All good';
+  $('#sent-title').textContent = 'We let them know you\'re OK.';
+  $('#sent-lede').textContent = 'Location sharing stopped.';
   $('#live').hidden = true;
   $('#btn-safe').hidden = true;
   setTimeout(toReady, 2600);
@@ -378,7 +378,7 @@ function openSheet(focus) {
   $('#sh-note').value = store.get(LS.note) || '';
   const exp = Number(store.get(LS.exp) || 0);
   $('#sh-exp').textContent = exp
-    ? `Este celular está activado hasta el ${new Date(exp).toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })}.`
+    ? `This phone is activated until ${new Date(exp).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}.`
     : '';
   sheet.showModal();
   if (focus) setTimeout(() => $(focus).focus(), 80);
@@ -387,7 +387,7 @@ $('#btn-menu').addEventListener('click', () => openSheet());
 sheet.addEventListener('click', (e) => e.target === sheet && sheet.close());
 sheet.addEventListener('close', () => {
   if (sheet.returnValue === 'logout') {
-    if (confirm('¿Desactivar este celular? Vas a necesitar el código otra vez.')) {
+    if (confirm('Deactivate this phone? You\'ll need the code again.')) {
       store.del(LS.token, LS.exp, LS.alert, LS.note);
       return toLock();
     }
@@ -399,7 +399,7 @@ sheet.addEventListener('close', () => {
     const note = $('#sh-note').value.trim();
     note ? store.set(LS.note, note) : store.del(LS.note);
     toReady();
-    toast('Guardado');
+    toast('Saved');
   }
   sheet.returnValue = '';
 });
