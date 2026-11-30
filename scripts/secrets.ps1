@@ -1,14 +1,14 @@
-# Carga los secretos del Worker en Cloudflare y conecta el bot de Telegram.
-# Uso (desde la carpeta del proyecto):   powershell -ExecutionPolicy Bypass -File scripts\secrets.ps1
+# Loads the Worker secrets into Cloudflare and connects the Telegram bot.
+# Usage (from the project folder):   powershell -ExecutionPolicy Bypass -File scripts\secrets.ps1
 #
-# - TOKEN_SECRET y WEBHOOK_SECRET se generan solos (aleatorios).
-# - BOT_TOKEN te lo pide (el que te dio @BotFather). No se muestra en pantalla.
-# - OWNER_CHAT_ID: Enter para dejar el que ya está cargado.
+# - TOKEN_SECRET and WEBHOOK_SECRET are generated automatically (random).
+# - Prompts for BOT_TOKEN (the one from @BotFather). Input is hidden.
+# - OWNER_CHAT_ID: press Enter to keep the one already stored.
 
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path $PSScriptRoot -Parent)
 $Site = 'https://caution.men'
-$Fallback = 'https://sos-me.gabyguereta.workers.dev'   # por si el dominio todavía no propagó
+$Fallback = 'https://sos-me.gabyguereta.workers.dev'   # in case the domain hasn't propagated yet
 
 function New-Secret([int]$n = 40) {
   $chars = [char[]]'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'
@@ -36,11 +36,11 @@ if ($chatId) { Set-WorkerSecret 'OWNER_CHAT_ID' $chatId.Trim() }
 Set-WorkerSecret 'TOKEN_SECRET' (New-Secret 48)
 Set-WorkerSecret 'WEBHOOK_SECRET' $webhookSecret
 
-# Se guarda solo en tu compu (está en .gitignore) por si necesitás volver a correr /setup.
+# Saved only on your machine (git-ignored) in case you need to re-run /setup.
 "WEBHOOK_SECRET=$webhookSecret" | Out-File -Encoding utf8 .setup-key
 
 Write-Host '-> Conectando el bot a la web...' -ForegroundColor Cyan
-Start-Sleep -Seconds 5   # los secretos tardan unos segundos en aplicarse
+Start-Sleep -Seconds 5   # secrets take a few seconds to apply
 $done = $false
 foreach ($base in @($Site, $Fallback)) {
   try {

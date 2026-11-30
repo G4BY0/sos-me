@@ -1,8 +1,8 @@
-// caution.men — lógica de la página
+// caution.men — page logic
 
-const HOLD_MS = 1600;           // cuánto hay que mantener el botón
-const TRACK_EVERY_MS = 15_000;  // cada cuánto se manda la ubicación en vivo
-const POS_WAIT_MS = 5_000;      // cuánto esperar una ubicación antes de mandar igual
+const HOLD_MS = 1600;           // how long the button must be held
+const TRACK_EVERY_MS = 15_000;  // how often live location is sent
+const POS_WAIT_MS = 5_000;      // how long to wait for a location before sending anyway
 const RING_LEN = 590.6;         // 2π·94
 
 const LS = { token: 'sos.token', exp: 'sos.exp', name: 'sos.name', note: 'sos.note', alert: 'sos.alert' };
@@ -13,7 +13,7 @@ const store = {
   del: (...ks) => ks.forEach((k) => localStorage.removeItem(k)),
 };
 
-/* ───────── utilidades ───────── */
+/* ───────── utils ───────── */
 
 function show(id) {
   document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('is-active', s.id === id));
@@ -38,14 +38,14 @@ async function api(path, data) {
     });
     return { ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) };
   } catch {
-    return { ok: false, status: 0, data: {} }; // sin conexión
+    return { ok: false, status: 0, data: {} }; // offline
   }
 }
 
 const vibrate = (p) => navigator.vibrate?.(p);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-/* ───────── ubicación ───────── */
+/* ───────── location ───────── */
 
 let lastPos = null;
 let watchId = null;
@@ -93,7 +93,7 @@ async function waitForPos(ms) {
 
 const posPayload = (p) => (p ? { lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy } : {});
 
-/* ───────── arranque ───────── */
+/* ───────── boot ───────── */
 
 async function boot() {
   const token = store.get(LS.token);
@@ -126,7 +126,7 @@ function toReady() {
   initLocation();
 }
 
-/* ───────── código ───────── */
+/* ───────── code entry ───────── */
 
 $('#in-code').addEventListener('input', (e) => {
   e.target.value = e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
@@ -170,7 +170,7 @@ $('#f-lock').addEventListener('submit', async (e) => {
   }
 });
 
-/* ───────── mantener presionado ───────── */
+/* ───────── press and hold ───────── */
 
 const sosBtn = $('#sos');
 const ring = $('#ring');
@@ -182,7 +182,7 @@ function holdBegin(e) {
   if (e.button > 0) return;
   e.preventDefault();
   try { if (e.pointerId !== undefined) sosBtn.setPointerCapture(e.pointerId); } catch {}
-  startWatch(); // pide permiso de ubicación ya mismo si hace falta
+  startWatch(); // ask for location permission right away if needed
   holdStart = performance.now();
   sosBtn.classList.add('holding');
   hint.textContent = 'Seguí manteniendo…';
@@ -230,7 +230,7 @@ $('#chip-loc').addEventListener('click', () => {
 });
 $('#chip-note').addEventListener('click', () => openSheet('#sh-note'));
 
-/* ───────── alerta ───────── */
+/* ───────── alert ───────── */
 
 let alert = null; // { id, until }
 let trackTimer = 0;
@@ -252,7 +252,7 @@ async function trigger() {
 
   const payload = { name: store.get(LS.name), note: store.get(LS.note) || '', battery, ...posPayload(pos) };
 
-  // reintenta hasta que salga (si no hay señal)
+  // keep retrying until it goes through (no signal)
   for (let i = 0; ; i++) {
     const r = await api('/api/sos', payload);
     if (r.ok) {
@@ -370,7 +370,7 @@ $('#btn-safe').addEventListener('click', async () => {
 $('#btn-again').addEventListener('click', trigger);
 $('#btn-retry').addEventListener('click', () => { show('s-loading'); boot(); });
 
-/* ───────── hoja de ajustes ───────── */
+/* ───────── settings sheet ───────── */
 
 const sheet = $('#sheet');
 function openSheet(focus) {

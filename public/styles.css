@@ -1,4 +1,4 @@
-/* caution.men — estética tipo Apple, dark mode */
+/* caution.men — Apple-inspired look, dark mode */
 
 :root {
   --bg: #000;
@@ -41,7 +41,7 @@ body {
 button, input { font: inherit; color: inherit; letter-spacing: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 
-/* ───── fondo ambiental ───── */
+/* ───── ambient background ───── */
 .ambient { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
 .ambient i {
   position: absolute; border-radius: 50%; filter: blur(90px); opacity: 0.55;
@@ -80,7 +80,7 @@ body[data-mode="safe"] .ambient i:nth-child(1) { background: radial-gradient(cir
 }
 .nav-btn:hover { background: rgba(255, 255, 255, 0.14); }
 
-/* ───── pantallas ───── */
+/* ───── screens ───── */
 main {
   position: relative; z-index: 1; flex: 1;
   display: grid; place-items: center; grid-template-columns: minmax(0, 1fr);
@@ -100,7 +100,7 @@ main {
   transition: opacity 0.7s var(--ease) 0.08s, transform 0.8s var(--ease) 0.08s, filter 0.7s var(--ease) 0.08s, visibility 0s;
 }
 
-/* ───── tipografía ───── */
+/* ───── typography ───── */
 .eyebrow {
   font-size: 14px; font-weight: 600; letter-spacing: 0.02em;
   color: var(--red); margin-bottom: 10px; text-transform: none;
@@ -150,7 +150,7 @@ h1 {
 
 .err { color: var(--red); font-size: 14px; min-height: 1.3em; text-align: center; }
 
-/* ───── botones ───── */
+/* ───── buttons ───── */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 8px;
   height: 52px; padding: 0 26px; border-radius: 980px;
@@ -175,7 +175,7 @@ h1 {
 }
 .stack { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 34px; }
 
-/* ───── botón SOS ───── */
+/* ───── SOS button ───── */
 .sos-stage {
   --size: min(66vw, 270px);
   position: relative; width: var(--size); height: var(--size);
@@ -239,7 +239,7 @@ h1 {
 .led.bad { background: var(--red); }
 @keyframes blink { 50% { opacity: 0.3; } }
 
-/* ───── enviado ───── */
+/* ───── sent ───── */
 .orb {
   width: 108px; height: 108px; border-radius: 50%; margin-bottom: 26px;
   display: grid; place-items: center; color: #fff; position: relative;

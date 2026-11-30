@@ -1,5 +1,5 @@
-// Service worker mínimo: deja la página abrir aunque haya poca señal.
-// Nunca cachea /api (las alertas siempre van a la red).
+// Minimal service worker: lets the page open even with a weak signal.
+// Never caches /api (alerts always go to the network).
 const CACHE = 'sos-v1';
 const SHELL = ['/', '/styles.css', '/app.js', '/icon.svg', '/manifest.webmanifest'];
 
@@ -16,7 +16,7 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/')) return;
-  // red primero, caché si no hay conexión
+  // network first, cache when offline
   e.respondWith(
     fetch(e.request)
       .then((r) => {

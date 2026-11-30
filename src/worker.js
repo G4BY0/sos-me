@@ -1,19 +1,19 @@
 /**
  * caution.men — Cloudflare Worker
  *
- * - Sirve la web (carpeta /public) como static assets.
- * - API para la página: /api/unlock, /api/check, /api/sos, /api/track, /api/safe
- * - Webhook del bot de Telegram: /tg/webhook  (comandos /help, /reset, /code, ...)
- * - Cron diario: rota el código automáticamente cada AUTO_ROTATE_DAYS días.
+ * - Serves the site (/public folder) as static assets.
+ * - API for the page: /api/unlock, /api/check, /api/sos, /api/track, /api/safe
+ * - Telegram bot webhook: /tg/webhook  (commands /help, /reset, /code, ...)
+ * - Daily cron: rotates the code automatically every AUTO_ROTATE_DAYS days.
  *
  * Variables (wrangler.toml [vars]):   PUBLIC_URL, TIMEZONE, AUTO_ROTATE_DAYS, LIVE_MINUTES
- * Secretos (wrangler secret put):      BOT_TOKEN, OWNER_CHAT_ID, TOKEN_SECRET, WEBHOOK_SECRET
+ * Secrets (wrangler secret put):       BOT_TOKEN, OWNER_CHAT_ID, TOKEN_SECRET, WEBHOOK_SECRET
  * KV namespace binding:                SOS_KV
  */
 
 const DAY = 86_400_000;
-const DEVICE_DAYS = 7; // cuánto dura activado un dispositivo
-const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // sin 0/O/1/I/L para no confundir
+const DEVICE_DAYS = 7; // how long a device stays activated
+const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L to avoid confusion
 
 export default {
   async fetch(req, env, ctx) {
@@ -39,7 +39,7 @@ export default {
     return env.ASSETS.fetch(req);
   },
 
-  // Cron: rota el código si ya pasaron AUTO_ROTATE_DAYS días.
+  // Cron: rotates the code once AUTO_ROTATE_DAYS days have passed.
   async scheduled(_event, env, ctx) {
     const days = Number(env.AUTO_ROTATE_DAYS ?? 7);
     if (!days) return;
@@ -60,7 +60,7 @@ export default {
   },
 };
 
-/* ───────────────────────── estado ───────────────────────── */
+/* ───────────────────────── state ───────────────────────── */
 
 async function getState(env) {
   const raw = await env.SOS_KV.get('state', 'json');
@@ -85,7 +85,7 @@ function randomCode(len = 6) {
 
 const normCode = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
-/* ───────────────────────── tokens de dispositivo ───────────────────────── */
+/* ───────────────────────── device tokens ───────────────────────── */
 
 const b64u = (buf) =>
   btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -108,7 +108,7 @@ async function makeToken(env, gen) {
   return { token: `${body}.${await hmac(env, body)}`, exp };
 }
 
-/** Devuelve {state} si el token es válido para el ciclo actual, o null. */
+/** Returns {state} if the token is valid for the current cycle, otherwise null. */
 async function verifyToken(env, token) {
   if (typeof token !== 'string' || !token.includes('.')) return null;
   const [body, sig] = token.split('.');
@@ -121,11 +121,11 @@ async function verifyToken(env, token) {
   }
   if (payload.exp < Date.now()) return null;
   const state = await getState(env);
-  if (payload.g !== state.gen) return null; // hubo /reset o rotación → afuera
+  if (payload.g !== state.gen) return null; // /reset or rotation happened → locked out
   return { state };
 }
 
-/* ───────────────────────── API pública ───────────────────────── */
+/* ───────────────────────── public API ───────────────────────── */
 
 async function unlock(req, env) {
   const ip = req.headers.get('cf-connecting-ip') || 'x';
@@ -198,7 +198,7 @@ async function track(req, env) {
   if (!pos) return json({ error: 'bad_pos' }, 400);
 
   if (!alert.locId) {
-    // La primera ubicación llegó después del SOS
+    // The first location arrived after the SOS
     alert.locId = await sendLive(env, pos, alert.textId);
     await env.SOS_KV.put(`alert:${alert.id}`, JSON.stringify(alert), { expirationTtl: 2 * 3600 });
   } else {
@@ -243,7 +243,7 @@ async function sendLive(env, pos, replyTo) {
   return r?.result?.message_id ?? null;
 }
 
-/* ───────────────────────── bot de Telegram ───────────────────────── */
+/* ───────────────────────── Telegram bot ───────────────────────── */
 
 const HELP = `<b>🆘 caution.men — comandos</b>
 
@@ -365,7 +365,7 @@ function rotateInfo(state, rotateDays) {
   return `Se renueva solo en ${d} d ${h} h.`;
 }
 
-/** GET /setup?key=WEBHOOK_SECRET — registra el webhook y el menú de comandos. */
+/** GET /setup?key=WEBHOOK_SECRET — registers the webhook and the command menu. */
 async function setup(url, env) {
   if (url.searchParams.get('key') !== env.WEBHOOK_SECRET) return json({ error: 'forbidden' }, 403);
   const hook = await tg(env, 'setWebhook', {
@@ -390,7 +390,7 @@ async function setup(url, env) {
   return json({ webhook: hook, commands: cmds });
 }
 
-/* ───────────────────────── utilidades ───────────────────────── */
+/* ───────────────────────── utils ───────────────────────── */
 
 async function tg(env, method, payload) {
   const r = await fetch(`https://api.telegram.org/bot${env.BOT_TOKEN}/${method}`, {

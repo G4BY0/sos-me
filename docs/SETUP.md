@@ -1,129 +1,131 @@
-# Instalación paso a paso
+# Step-by-step setup
 
-Tiempo estimado: 15 minutos. Todo es gratis salvo el dominio.
+Estimated time: 15 minutes. Everything is free except the domain.
 
-## 0. Lo que necesitás
+## 0. What you need
 
-- [Node.js](https://nodejs.org) 18 o más nuevo
-- Una cuenta gratis en [Cloudflare](https://dash.cloudflare.com/sign-up)
-- Telegram en el celular
-- (Opcional) tu dominio, por ejemplo `caution.men`
+- [Node.js](https://nodejs.org) 18 or newer
+- A free [Cloudflare](https://dash.cloudflare.com/sign-up) account
+- Telegram on your phone
+- (Optional) your own domain, e.g. `caution.men`
 
-## 1. Crear el bot de Telegram
+## 1. Create the Telegram bot
 
-1. En Telegram abrí **@BotFather** y mandá `/newbot`.
-2. Elegí un nombre (ej: `Mi SOS`) y un usuario que termine en `bot` (ej: `mi_sos_bot`).
-3. BotFather te da un **token** tipo `123456789:AAH...`. Guardalo: es el `BOT_TOKEN`.
-4. Abrí tu bot y tocá **Iniciar** (si no, el bot no te puede escribir).
+1. In Telegram, open **@BotFather** and send `/newbot`.
+2. Pick a display name (e.g. `My SOS`) and a username ending in `bot` (e.g. `my_sos_bot`).
+3. BotFather gives you a **token** like `123456789:AAH...`. Keep it: that's your `BOT_TOKEN`.
+4. Open your bot and tap **Start** (otherwise the bot can't message you).
 
-## 2. Instalar el proyecto
+## 2. Install the project
 
 ```bash
 cd sos-me
 npm install
-npx wrangler login        # se abre el navegador para entrar a Cloudflare
+npx wrangler login        # opens the browser to sign in to Cloudflare
 ```
 
-## 3. Crear la base de datos (KV)
+## 3. Create the database (KV)
 
 ```bash
 npx wrangler kv namespace create SOS_KV
 ```
 
-Te devuelve algo como `id = "a1b2c3..."`. Copiá ese id en `wrangler.toml`, reemplazando `PEGA_ACA_EL_ID_DEL_KV`.
+It returns something like `id = "a1b2c3..."`. Put that id in `wrangler.toml` under `[[kv_namespaces]]`.
 
-## 4. Cargar los secretos
+## 4. Load the secrets
 
-**Forma fácil (Windows):** corré el script. Genera solo los secretos aleatorios y te pide el token del bot:
+**Easy way (Windows):** run the script. It generates the random secrets for you, asks for the bot token, and connects the bot:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\secrets.ps1
 ```
 
-**A mano:** cada comando te pide que pegues el valor:
+**Manually:** each command asks you to paste the value:
 
 ```bash
-npx wrangler secret put BOT_TOKEN        # el token de BotFather
-npx wrangler secret put TOKEN_SECRET     # cualquier texto largo y aleatorio
-npx wrangler secret put WEBHOOK_SECRET   # otro texto largo y aleatorio (solo letras, números, _ y -)
-npx wrangler secret put OWNER_CHAT_ID    # por ahora poné 0, lo cambiamos en el paso 6
+npx wrangler secret put BOT_TOKEN        # the token from BotFather
+npx wrangler secret put TOKEN_SECRET     # any long random string
+npx wrangler secret put WEBHOOK_SECRET   # another long random string (letters, digits, _ and - only)
+npx wrangler secret put OWNER_CHAT_ID    # use 0 for now, you'll change it in step 6
 ```
 
-Para generar textos aleatorios en PowerShell:
+To generate random strings in PowerShell:
 
 ```powershell
 -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
 ```
 
-## 5. Publicar
+## 5. Deploy
 
 ```bash
 npm run deploy
 ```
 
-Te muestra una URL tipo `https://sos-me.TU-USUARIO.workers.dev`. Ya funciona.
+It prints a URL like `https://sos-me.YOUR-USER.workers.dev`. It already works.
 
-Ahora conectá el bot abriendo **una vez** en el navegador:
+Now connect the bot by opening this **once** in your browser (the script does this for you):
 
 ```
-https://sos-me.TU-USUARIO.workers.dev/setup?key=TU_WEBHOOK_SECRET
+https://sos-me.YOUR-USER.workers.dev/setup?key=YOUR_WEBHOOK_SECRET
 ```
 
-Tiene que mostrar `"ok": true` dos veces (webhook y comandos).
+It should show `"ok": true` twice (webhook and commands).
 
-## 6. Decirle al bot que vos sos el dueño
+## 6. Tell the bot you're the owner
 
-1. Mandale cualquier cosa a tu bot (ej: `/start`).
-2. Como todavía no sabe quién sos, te responde: *“Este bot es privado. Tu chat id es: 123456789”*.
-3. Cargalo:
+1. Send anything to your bot (e.g. `/start`).
+2. Since it doesn't know who you are yet, it replies with *"Este bot es privado. Tu chat id es: 123456789"* (your chat id).
+3. Save it:
    ```bash
-   npx wrangler secret put OWNER_CHAT_ID   # pegá ese número
+   npx wrangler secret put OWNER_CHAT_ID   # paste that number
    ```
-4. Mandá `/help`. Ahora te responde con el menú. Con `/code` ves el primer código.
+4. Send `/help`. Now it replies with the menu. `/code` shows your first code.
 
-## 7. Conectar tu dominio (caution.men)
+## 7. Connect your domain
 
-1. Comprá el dominio (en Cloudflare Registrar es lo más fácil; si lo compraste en otro lado,
-   agregalo a Cloudflare con **Add a site** y cambiá los *nameservers* donde lo compraste).
-2. En `wrangler.toml` agregá:
+1. Buy the domain (Cloudflare Registrar is the easiest; if you bought it elsewhere,
+   add it to Cloudflare with **Add a site** and switch the *nameservers* at your registrar).
+2. In `wrangler.toml` add, **at the top, before any `[table]`**:
    ```toml
-   routes = [{ pattern = "caution.men", custom_domain = true }]   # arriba de todo, antes de [assets]
+   routes = [{ pattern = "caution.men", custom_domain = true }]
+   workers_dev = true   # keep the workers.dev URL as a fallback
    ```
-3. `npm run deploy` otra vez.
-4. Volvé a correr el setup con el dominio nuevo para que el webhook apunte ahí:
-   `https://caution.men/setup?key=TU_WEBHOOK_SECRET`
-5. Si tu dominio no es `caution.men`, cambiá `PUBLIC_URL` en `wrangler.toml` (es el link que arma `/share`).
+3. Set `PUBLIC_URL` in `wrangler.toml` to your domain (it's the link `/share` sends).
+4. Run `npm run deploy` again.
+5. Re-run the setup on the new domain so the webhook points there:
+   `https://caution.men/setup?key=YOUR_WEBHOOK_SECRET`
 
-> La web necesita **HTTPS** para pedir la ubicación. Cloudflare lo pone solo.
+> A newly registered domain can take from a few minutes to a couple of hours to start resolving.
+> The page needs **HTTPS** to request location — Cloudflare provides it automatically.
 
-## 8. Probar
+## 8. Test it
 
-- `/test` en el bot → te muestra cómo se ve una alerta.
-- `/share` → reenviá el mensaje a un segundo celular, abrí el link, poné el código y mantené SOS.
+- `/test` in the bot → shows what an alert looks like.
+- `/share` → forward the message to a second phone, open the link, enter the code and hold SOS.
 
-## Desarrollo local
+## Local development
 
 ```bash
-cp .dev.vars.example .dev.vars   # completá los valores
+cp .dev.vars.example .dev.vars   # fill in the values
 npm run dev                      # http://localhost:8787
 ```
 
-En local el bot no recibe comandos (Telegram no llega a tu compu), pero el botón SOS sí te manda mensajes.
+Locally the bot won't receive commands (Telegram can't reach your machine), but the SOS button will still send you messages.
 
-## Ajustes (`wrangler.toml` → `[vars]`)
+## Settings (`wrangler.toml` → `[vars]`)
 
-| Variable | Default | Para qué |
+| Variable | Default | Purpose |
 |---|---|---|
-| `PUBLIC_URL` | `https://caution.men` | Link que se comparte con `/share` |
-| `TIMEZONE` | `America/Argentina/Buenos_Aires` | Hora que aparece en las alertas |
-| `AUTO_ROTATE_DAYS` | `7` | Cada cuántos días cambia el código solo (`0` = nunca) |
-| `LIVE_MINUTES` | `15` | Duración de la ubicación en vivo (máx. 480) |
+| `PUBLIC_URL` | `https://caution.men` | Link shared by `/share` |
+| `TIMEZONE` | `America/Argentina/Buenos_Aires` | Time zone shown in alerts |
+| `AUTO_ROTATE_DAYS` | `7` | How often the code rotates automatically (`0` = never) |
+| `LIVE_MINUTES` | `15` | How long live location lasts (max 480) |
 
-## Problemas comunes
+## Troubleshooting
 
-| Problema | Solución |
+| Problem | Fix |
 |---|---|
-| El bot no responde | Repetí `/setup?key=...`. Revisá logs con `npm run logs`. |
-| "Este bot es privado" a vos | `OWNER_CHAT_ID` mal cargado. |
-| No pide ubicación | Tiene que ser HTTPS. En iPhone: Ajustes → Privacidad → Localización → Safari. |
-| Llegan alertas sin mapa | El celu tardó en conseguir GPS; el mapa llega solo apenas lo consigue. |
+| The bot doesn't reply | Re-run `/setup?key=...`. Check logs with `npm run logs`. |
+| The bot says it's private to *you* | `OWNER_CHAT_ID` is wrong. |
+| The page doesn't ask for location | It must be HTTPS. On iPhone: Settings → Privacy → Location Services → Safari. |
+| Alerts arrive without a map | The phone took a while to get a GPS fix; the map arrives as soon as it does. |
