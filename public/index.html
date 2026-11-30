@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cut">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Un botón. Tu ubicación, al instante, a quien te cuida.">
+  <meta name="robots" content="noindex">
+  <title>SOS</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SOS">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="ambient" aria-hidden="true"><i></i><i></i></div>
+
+  <header class="nav">
+    <span class="brand">SOS<span class="brand-dot">.</span>me</span>
+    <button class="nav-btn" id="btn-menu" hidden aria-label="Ajustes">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+    </button>
+  </header>
+
+  <main>
+    <!-- Cargando -->
+    <section class="screen is-active" id="s-loading" aria-busy="true">
+      <div class="spinner" aria-label="Cargando"></div>
+    </section>
+
+    <!-- Código -->
+    <section class="screen" id="s-lock">
+      <p class="eyebrow">Acceso privado</p>
+      <h1>Ayuda,<br><span class="grad">en un toque.</span></h1>
+      <p class="lede">Ingresá el código que te pasaron. Este celular queda activado por 7&nbsp;días.</p>
+
+      <form class="card" id="f-lock" novalidate>
+        <label class="field">
+          <span>Código</span>
+          <input id="in-code" class="code-input" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="14" placeholder="••••••" required>
+        </label>
+        <label class="field">
+          <span>Tu nombre</span>
+          <input id="in-name" autocomplete="given-name" maxlength="40" placeholder="Así sabe quién sos" required>
+        </label>
+        <button class="btn btn-primary" type="submit" id="btn-unlock">
+          <span>Activar</span>
+        </button>
+        <p class="err" id="lock-err" role="alert"></p>
+      </form>
+      <p class="fine">Tu ubicación solo se comparte cuando enviás una alerta.</p>
+    </section>
+
+    <!-- Botón SOS -->
+    <section class="screen" id="s-ready">
+      <p class="eyebrow" id="hello">Hola</p>
+      <h1 class="h-md">¿Necesitás ayuda?</h1>
+
+      <div class="sos-stage">
+        <span class="wave"></span><span class="wave"></span><span class="wave"></span>
+        <svg class="ring" viewBox="0 0 200 200" aria-hidden="true">
+          <circle class="ring-track" cx="100" cy="100" r="94"/>
+          <circle class="ring-fill" id="ring" cx="100" cy="100" r="94"/>
+        </svg>
+        <button class="sos" id="sos" aria-label="Mantené presionado para enviar un SOS">
+          <span class="sos-label">SOS</span>
+        </button>
+      </div>
+      <p class="hint" id="hint">Mantené presionado</p>
+
+      <div class="chips">
+        <button class="chip" id="chip-loc" type="button"><i class="led"></i><span id="loc-t">Ubicación</span></button>
+        <button class="chip" id="chip-note" type="button">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>
+          <span id="note-t">Agregar nota</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Enviado -->
+    <section class="screen" id="s-sent">
+      <div class="orb" id="orb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <p class="eyebrow" id="sent-eyebrow">Enviando…</p>
+      <h1 class="h-md" id="sent-title">Avisando ahora.</h1>
+      <p class="lede" id="sent-lede">Si es seguro, quedate donde estás.</p>
+
+      <div class="live" id="live" hidden>
+        <span class="live-dot"></span>
+        <span>Ubicación en vivo</span>
+        <span class="live-time" id="live-t">15:00</span>
+      </div>
+
+      <div class="stack">
+        <button class="btn btn-green" id="btn-safe" type="button">Estoy bien</button>
+        <a class="btn btn-ghost" href="tel:911">Llamar al 911</a>
+        <button class="btn btn-link" id="btn-again" type="button">Enviar otra alerta</button>
+      </div>
+    </section>
+
+    <!-- Pausado -->
+    <section class="screen" id="s-paused">
+      <p class="eyebrow">En pausa</p>
+      <h1 class="h-md">El botón está apagado.</h1>
+      <p class="lede">Ahora mismo nadie está recibiendo alertas. Si es una emergencia, llamá al&nbsp;911.</p>
+      <div class="stack">
+        <a class="btn btn-primary" href="tel:911">Llamar al 911</a>
+        <button class="btn btn-link" id="btn-retry" type="button">Volver a intentar</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Hoja de ajustes -->
+  <dialog class="sheet" id="sheet">
+    <form method="dialog" class="sheet-body" id="f-sheet">
+      <div class="grabber"></div>
+      <h2>Ajustes</h2>
+      <label class="field">
+        <span>Tu nombre</span>
+        <input id="sh-name" maxlength="40" autocomplete="given-name">
+      </label>
+      <label class="field">
+        <span>Nota para la alerta <em>(opcional)</em></span>
+        <input id="sh-note" maxlength="200" placeholder="Ej: estoy en la puerta del boliche">
+      </label>
+      <p class="fine left" id="sh-exp"></p>
+      <button class="btn btn-primary" value="save">Guardar</button>
+      <button class="btn btn-link danger" value="logout" id="btn-logout">Desactivar este celular</button>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>

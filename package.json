@@ -1,0 +1,16 @@
+{
+  "name": "sos-me",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Botón SOS web que manda nombre y ubicación en vivo a tu Telegram.",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "logs": "wrangler tail"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  },
+  "license": "MIT"
+}

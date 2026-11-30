@@ -1,0 +1,32 @@
+name = "sos-me"
+main = "src/worker.js"
+compatibility_date = "2025-09-01"
+
+# La web estática (public/) la sirve Cloudflare; lo que no existe ahí (ej. /api/*) cae en el Worker.
+[assets]
+directory = "./public"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/tg/*", "/setup"]
+
+# Base de datos chiquita (código actual, alertas activas, rate-limit).
+# Creala con:  npx wrangler kv namespace create SOS_KV   y pegá el id acá.
+[[kv_namespaces]]
+binding = "SOS_KV"
+id = "PEGA_ACA_EL_ID_DEL_KV"
+
+# Revisa una vez por día si toca rotar el código (12:00 UTC = 09:00 Argentina).
+[triggers]
+crons = ["0 12 * * *"]
+
+[vars]
+PUBLIC_URL = "https://sos.me"
+TIMEZONE = "America/Argentina/Buenos_Aires"
+AUTO_ROTATE_DAYS = "7"   # "0" para desactivar la rotación automática
+LIVE_MINUTES = "15"      # cuánto dura la ubicación en vivo después de un SOS
+
+# Secretos (NO van acá, se cargan con `npx wrangler secret put NOMBRE`):
+#   BOT_TOKEN       token del bot que te da @BotFather
+#   OWNER_CHAT_ID   tu chat id de Telegram (el bot te lo dice si le escribís)
+#   TOKEN_SECRET    texto largo aleatorio para firmar los dispositivos
+#   WEBHOOK_SECRET  texto largo aleatorio para proteger el webhook y /setup

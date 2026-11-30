@@ -1,0 +1,6 @@
+# Copiá este archivo como .dev.vars para probar en local con `npm run dev`.
+# .dev.vars está en .gitignore: nunca lo subas a GitHub.
+BOT_TOKEN=123456789:AAAA-tu-token-de-BotFather
+OWNER_CHAT_ID=123456789
+TOKEN_SECRET=cambia-esto-por-un-texto-largo-y-aleatorio
+WEBHOOK_SECRET=cambia-esto-por-otro-texto-largo-y-aleatorio
