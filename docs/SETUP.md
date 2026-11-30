@@ -7,7 +7,7 @@ Tiempo estimado: 15 minutos. Todo es gratis salvo el dominio.
 - [Node.js](https://nodejs.org) 18 o más nuevo
 - Una cuenta gratis en [Cloudflare](https://dash.cloudflare.com/sign-up)
 - Telegram en el celular
-- (Opcional) tu dominio, por ejemplo `sos.me`
+- (Opcional) tu dominio, por ejemplo `caution.men`
 
 ## 1. Crear el bot de Telegram
 
@@ -81,18 +81,18 @@ Tiene que mostrar `"ok": true` dos veces (webhook y comandos).
    ```
 4. Mandá `/help`. Ahora te responde con el menú. Con `/code` ves el primer código.
 
-## 7. Conectar tu dominio (sos.me)
+## 7. Conectar tu dominio (caution.men)
 
 1. Comprá el dominio (en Cloudflare Registrar es lo más fácil; si lo compraste en otro lado,
    agregalo a Cloudflare con **Add a site** y cambiá los *nameservers* donde lo compraste).
 2. En `wrangler.toml` agregá:
    ```toml
-   routes = [{ pattern = "sos.me", custom_domain = true }]
+   routes = [{ pattern = "caution.men", custom_domain = true }]   # arriba de todo, antes de [assets]
    ```
 3. `npm run deploy` otra vez.
 4. Volvé a correr el setup con el dominio nuevo para que el webhook apunte ahí:
-   `https://sos.me/setup?key=TU_WEBHOOK_SECRET`
-5. Si tu dominio no es `sos.me`, cambiá `PUBLIC_URL` en `wrangler.toml` (es el link que arma `/share`).
+   `https://caution.men/setup?key=TU_WEBHOOK_SECRET`
+5. Si tu dominio no es `caution.men`, cambiá `PUBLIC_URL` en `wrangler.toml` (es el link que arma `/share`).
 
 > La web necesita **HTTPS** para pedir la ubicación. Cloudflare lo pone solo.
 
@@ -114,7 +114,7 @@ En local el bot no recibe comandos (Telegram no llega a tu compu), pero el botó
 
 | Variable | Default | Para qué |
 |---|---|---|
-| `PUBLIC_URL` | `https://sos.me` | Link que se comparte con `/share` |
+| `PUBLIC_URL` | `https://caution.men` | Link que se comparte con `/share` |
 | `TIMEZONE` | `America/Argentina/Buenos_Aires` | Hora que aparece en las alertas |
 | `AUTO_ROTATE_DAYS` | `7` | Cada cuántos días cambia el código solo (`0` = nunca) |
 | `LIVE_MINUTES` | `15` | Duración de la ubicación en vivo (máx. 480) |

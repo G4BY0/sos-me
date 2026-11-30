@@ -2,6 +2,10 @@ name = "sos-me"
 main = "src/worker.js"
 compatibility_date = "2025-09-01"
 
+# Dominio propio (comprado en Cloudflare Registrar). Tiene que ir arriba de las tablas [..].
+routes = [{ pattern = "caution.men", custom_domain = true }]
+workers_dev = true   # deja también activa la URL sos-me.gabyguereta.workers.dev como respaldo
+
 # La web estática (public/) la sirve Cloudflare; lo que no existe ahí (ej. /api/*) cae en el Worker.
 [assets]
 directory = "./public"
@@ -15,15 +19,13 @@ run_worker_first = ["/api/*", "/tg/*", "/setup"]
 binding = "SOS_KV"
 id = "e3e845ea01da41c7802a93f74c30d488"
 
-# Cuando tengas el dominio en Cloudflare, descomentá esto y volvé a hacer `npm run deploy`:
-# routes = [{ pattern = "sos.me", custom_domain = true }]
 
 # Revisa una vez por día si toca rotar el código (12:00 UTC = 09:00 Argentina).
 [triggers]
 crons = ["0 12 * * *"]
 
 [vars]
-PUBLIC_URL = "https://sos-me.gabyguereta.workers.dev"   # cambialo a "https://sos.me" cuando conectes el dominio
+PUBLIC_URL = "https://caution.men"
 TIMEZONE = "America/Argentina/Buenos_Aires"
 AUTO_ROTATE_DAYS = "7"   # "0" para desactivar la rotación automática
 LIVE_MINUTES = "15"      # cuánto dura la ubicación en vivo después de un SOS

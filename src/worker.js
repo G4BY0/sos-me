@@ -1,5 +1,5 @@
 /**
- * sos.me — Cloudflare Worker
+ * caution.men — Cloudflare Worker
  *
  * - Sirve la web (carpeta /public) como static assets.
  * - API para la página: /api/unlock, /api/check, /api/sos, /api/track, /api/safe
@@ -245,7 +245,7 @@ async function sendLive(env, pos, replyTo) {
 
 /* ───────────────────────── bot de Telegram ───────────────────────── */
 
-const HELP = `<b>🆘 sos.me — comandos</b>
+const HELP = `<b>🆘 caution.men — comandos</b>
 
 /code — ver el código actual
 /share — mensaje listo para reenviar a un amigo
@@ -282,7 +282,7 @@ async function webhook(req, env, ctx) {
   const [rawCmd, ...args] = m.text.trim().split(/\s+/);
   const cmd = rawCmd.toLowerCase().replace(/@.*$/, '');
   const state = await getState(env);
-  const url = env.PUBLIC_URL || 'https://sos.me';
+  const url = env.PUBLIC_URL || 'https://caution.men';
   const rotateDays = Number(env.AUTO_ROTATE_DAYS ?? 7);
 
   switch (cmd) {

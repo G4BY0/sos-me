@@ -1,4 +1,4 @@
-// sos.me — lógica de la página
+// caution.men — lógica de la página
 
 const HOLD_MS = 1600;           // cuánto hay que mantener el botón
 const TRACK_EVERY_MS = 15_000;  // cada cuánto se manda la ubicación en vivo
