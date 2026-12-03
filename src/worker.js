@@ -7,7 +7,10 @@
  * - Daily cron: rotates the code automatically every AUTO_ROTATE_DAYS days.
  *
  * Variables (wrangler.toml [vars]):   PUBLIC_URL, TIMEZONE, AUTO_ROTATE_DAYS, LIVE_MINUTES
- * Secrets (wrangler secret put):       BOT_TOKEN, OWNER_CHAT_ID, TOKEN_SECRET, WEBHOOK_SECRET
+ * Required secret (set once):          BOT_TOKEN
+ * Self-configuring (stored in KV):     TOKEN_SECRET, WEBHOOK_SECRET, OWNER_CHAT_ID
+ *   → generated automatically / claimed by the first person to message the bot.
+ *   → can still be overridden with `wrangler secret put` if you want.
  * KV namespace binding:                SOS_KV
  */
 
@@ -16,11 +19,14 @@ const DEVICE_DAYS = 7; // how long a device stays activated
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O/1/I/L to avoid confusion
 
 export default {
-  async fetch(req, env, ctx) {
+  async fetch(req, rawEnv, ctx) {
     const url = new URL(req.url);
     const p = url.pathname;
 
     try {
+      const env = await withConfig(rawEnv);
+      ctx.waitUntil(ensureWebhook(env, url).catch((e) => console.warn('webhook', e)));
+
       if (req.method === 'POST') {
         if (p === '/api/unlock') return await unlock(req, env);
         if (p === '/api/check') return await check(req, env);
@@ -36,11 +42,12 @@ export default {
       return json({ error: 'server_error' }, 500);
     }
 
-    return env.ASSETS.fetch(req);
+    return rawEnv.ASSETS.fetch(req);
   },
 
   // Cron: rotates the code once AUTO_ROTATE_DAYS days have passed.
-  async scheduled(_event, env, ctx) {
+  async scheduled(_event, rawEnv, ctx) {
+    const env = await withConfig(rawEnv);
     const days = Number(env.AUTO_ROTATE_DAYS ?? 7);
     if (!days) return;
     const state = await getState(env);
@@ -59,6 +66,63 @@ export default {
     );
   },
 };
+
+/* ───────────────────────── self-configuration ───────────────────────── */
+
+const randomSecret = () => b64u(crypto.getRandomValues(new Uint8Array(32)));
+const usable = (v) => typeof v === 'string' && v.trim() !== '' && v.trim() !== '0';
+
+/**
+ * Returns env + TOKEN_SECRET, WEBHOOK_SECRET and OWNER_CHAT_ID.
+ * Values set with `wrangler secret put` win; otherwise they come from KV
+ * (secrets are generated on first use, the owner is claimed via Telegram).
+ */
+async function withConfig(env) {
+  let cfg = (await env.SOS_KV.get('config', 'json')) || {};
+  if (!cfg.tokenSecret || !cfg.webhookSecret) {
+    cfg = { ...cfg, tokenSecret: cfg.tokenSecret || randomSecret(), webhookSecret: cfg.webhookSecret || randomSecret() };
+    await env.SOS_KV.put('config', JSON.stringify(cfg));
+  }
+  return {
+    ...env,
+    TOKEN_SECRET: usable(env.TOKEN_SECRET) ? env.TOKEN_SECRET : cfg.tokenSecret,
+    WEBHOOK_SECRET: usable(env.WEBHOOK_SECRET) ? env.WEBHOOK_SECRET : cfg.webhookSecret,
+    OWNER_CHAT_ID: usable(env.OWNER_CHAT_ID) ? String(env.OWNER_CHAT_ID).trim() : cfg.ownerChatId || '',
+    _cfg: cfg,
+  };
+}
+
+async function saveConfig(env, patch) {
+  const cfg = { ...((await env.SOS_KV.get('config', 'json')) || {}), ...patch };
+  await env.SOS_KV.put('config', JSON.stringify(cfg));
+  return cfg;
+}
+
+/**
+ * Registers the Telegram webhook + command menu automatically (no /setup needed).
+ * Prefers PUBLIC_URL; uses whatever URL the site was opened on until PUBLIC_URL is reached.
+ */
+async function ensureWebhook(env, url, force = false) {
+  if (!usable(env.BOT_TOKEN)) return null;
+  const preferred = env.PUBLIC_URL ? new URL(env.PUBLIC_URL).origin : url.origin;
+  const current = env._cfg.webhookUrl;
+  const target = `${url.origin}/tg/webhook`;
+  const isPreferred = url.origin === preferred;
+  const sameBot = env._cfg.webhookToken === tokenId(env);
+  if (!force && current && sameBot && (current === target || !isPreferred)) return null;
+
+  const hook = await tg(env, 'setWebhook', {
+    url: target,
+    secret_token: env.WEBHOOK_SECRET,
+    allowed_updates: ['message'],
+  });
+  const cmds = await tg(env, 'setMyCommands', { commands: COMMANDS });
+  if (hook?.ok) await saveConfig(env, { webhookUrl: target, webhookToken: tokenId(env) });
+  return { webhook: hook, commands: cmds };
+}
+
+// Identifies the bot token (without storing it) so a new BOT_TOKEN re-registers the webhook.
+const tokenId = (env) => String(env.BOT_TOKEN || '').split(':')[0];
 
 /* ───────────────────────── state ───────────────────────── */
 
@@ -274,8 +338,15 @@ async function webhook(req, env, ctx) {
   const chatId = String(m.chat.id);
   const reply = (text) => tg(env, 'sendMessage', { chat_id: chatId, text, parse_mode: 'HTML', disable_web_page_preview: true });
 
+  // No owner yet → the first person to message the bot in a private chat becomes the owner.
+  if (!env.OWNER_CHAT_ID && m.chat.type === 'private') {
+    await saveConfig(env, { ownerChatId: chatId });
+    env = { ...env, OWNER_CHAT_ID: chatId };
+    await reply('🔐 <b>You are now the owner of this bot.</b>\nOnly you can use its commands and receive alerts.');
+  }
+
   if (chatId !== String(env.OWNER_CHAT_ID)) {
-    ctx.waitUntil(reply(`This bot is private.\n\nIf you're the owner, your chat id is: <code>${chatId}</code>\nSave it as the <code>OWNER_CHAT_ID</code> secret.`));
+    ctx.waitUntil(reply('This bot is private.'));
     return new Response('ok');
   }
 
@@ -365,29 +436,25 @@ function rotateInfo(state, rotateDays) {
   return `Rotates automatically in ${d} d ${h} h.`;
 }
 
-/** GET /setup?key=WEBHOOK_SECRET — registers the webhook and the command menu. */
+const COMMANDS = [
+  { command: 'help', description: 'How it works and command list' },
+  { command: 'code', description: 'Show the current code' },
+  { command: 'share', description: 'Message to send a friend' },
+  { command: 'reset', description: 'New code + deactivate everyone' },
+  { command: 'setcode', description: 'Choose the code manually' },
+  { command: 'status', description: 'Overall status' },
+  { command: 'pause', description: 'Turn the SOS button off' },
+  { command: 'resume', description: 'Turn the SOS button on' },
+  { command: 'test', description: 'Test alert' },
+];
+
+/**
+ * GET /setup?key=WEBHOOK_SECRET — forces the webhook + command menu to be registered again.
+ * Normally not needed: it happens automatically the first time the site is opened.
+ */
 async function setup(url, env) {
   if (url.searchParams.get('key') !== env.WEBHOOK_SECRET) return json({ error: 'forbidden' }, 403);
-  const hook = await tg(env, 'setWebhook', {
-    url: `${url.origin}/tg/webhook`,
-    secret_token: env.WEBHOOK_SECRET,
-    allowed_updates: ['message'],
-    drop_pending_updates: true,
-  });
-  const cmds = await tg(env, 'setMyCommands', {
-    commands: [
-      { command: 'help', description: 'How it works and command list' },
-      { command: 'code', description: 'Show the current code' },
-      { command: 'share', description: 'Message to send a friend' },
-      { command: 'reset', description: 'New code + deactivate everyone' },
-      { command: 'setcode', description: 'Choose the code manually' },
-      { command: 'status', description: 'Overall status' },
-      { command: 'pause', description: 'Turn the SOS button off' },
-      { command: 'resume', description: 'Turn the SOS button on' },
-      { command: 'test', description: 'Test alert' },
-    ],
-  });
-  return json({ webhook: hook, commands: cmds });
+  return json(await ensureWebhook(env, url, true));
 }
 
 /* ───────────────────────── utils ───────────────────────── */

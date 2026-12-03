@@ -65,7 +65,7 @@ On top of that, the code **rotates automatically every 7 days**.
 ```
 public/              the web app (index.html, styles.css, app.js, PWA)
 src/worker.js        API + Telegram bot + rotation cron
-scripts/secrets.ps1  one-shot script to load secrets and connect the bot
+scripts/secrets.ps1  one-time script to store the bot token
 docs/                detailed guides
 wrangler.toml        Cloudflare configuration
 ```
@@ -76,13 +76,16 @@ wrangler.toml        Cloudflare configuration
 npm install
 npx wrangler login
 npx wrangler kv namespace create SOS_KV      # paste the id into wrangler.toml
-npx wrangler secret put BOT_TOKEN
-npx wrangler secret put OWNER_CHAT_ID
-npx wrangler secret put TOKEN_SECRET
-npx wrangler secret put WEBHOOK_SECRET
 npm run deploy
-# open once: https://YOUR-DOMAIN/setup?key=YOUR_WEBHOOK_SECRET
+npx wrangler secret put BOT_TOKEN            # the only secret — set it once
 ```
+
+Then open the site once and send `/start` to your bot. That's it:
+
+- The signing key and webhook key are **generated automatically** and stored in KV.
+- The bot **registers its own webhook and command menu** the first time the site is opened.
+- The **first person to message the bot becomes its owner** (you).
+- Secrets **survive every deploy** — you never have to set them again.
 
 👉 Full step-by-step guide (creating the bot, getting your chat id, connecting a domain): **[docs/SETUP.md](docs/SETUP.md)**
 

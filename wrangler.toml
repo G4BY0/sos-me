@@ -29,8 +29,7 @@ TIMEZONE = "America/Argentina/Buenos_Aires"
 AUTO_ROTATE_DAYS = "7"   # "0" disables automatic rotation
 LIVE_MINUTES = "15"      # how long live location lasts after an SOS
 
-# Secrets (NOT stored here — load them with `npx wrangler secret put NAME`):
+# The only secret you need (set it once: `npx wrangler secret put BOT_TOKEN`):
 #   BOT_TOKEN       bot token from @BotFather
-#   OWNER_CHAT_ID   your Telegram chat id (the bot tells you if you message it)
-#   TOKEN_SECRET    long random string used to sign device tokens
-#   WEBHOOK_SECRET  long random string protecting the webhook and /setup
+# Optional overrides (normally auto-configured and stored in KV):
+#   OWNER_CHAT_ID, TOKEN_SECRET, WEBHOOK_SECRET

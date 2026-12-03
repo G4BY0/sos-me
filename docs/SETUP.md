@@ -32,54 +32,50 @@ npx wrangler kv namespace create SOS_KV
 
 It returns something like `id = "a1b2c3..."`. Put that id in `wrangler.toml` under `[[kv_namespaces]]`.
 
-## 4. Load the secrets
-
-**Easy way (Windows):** run the script. It generates the random secrets for you, asks for the bot token, and connects the bot:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\secrets.ps1
-```
-
-**Manually:** each command asks you to paste the value:
-
-```bash
-npx wrangler secret put BOT_TOKEN        # the token from BotFather
-npx wrangler secret put TOKEN_SECRET     # any long random string
-npx wrangler secret put WEBHOOK_SECRET   # another long random string (letters, digits, _ and - only)
-npx wrangler secret put OWNER_CHAT_ID    # use 0 for now, you'll change it in step 6
-```
-
-To generate random strings in PowerShell:
-
-```powershell
--join ((48..57)+(65..90)+(97..122) | Get-Random -Count 40 | % {[char]$_})
-```
-
-## 5. Deploy
+## 4. Deploy
 
 ```bash
 npm run deploy
 ```
 
-It prints a URL like `https://sos-me.YOUR-USER.workers.dev`. It already works.
+It prints a URL like `https://sos-me.YOUR-USER.workers.dev`. The site already works.
 
-Now connect the bot by opening this **once** in your browser (the script does this for you):
+## 5. Store the bot token (once)
 
+**Easy way (Windows):**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scriptssecrets.ps1
 ```
-https://sos-me.YOUR-USER.workers.dev/setup?key=YOUR_WEBHOOK_SECRET
+
+**Manually:**
+
+```bash
+npx wrangler secret put BOT_TOKEN        # paste the token from BotFather
 ```
 
-It should show `"ok": true` twice (webhook and commands).
+This is the **only** secret you ever set. It stays stored in Cloudflare across every deploy;
+you only set it again if you create a different bot.
 
-## 6. Tell the bot you're the owner
+Everything else configures itself:
 
-1. Send anything to your bot (e.g. `/start`).
-2. Since it doesn't know who you are yet, it replies: *"This bot is private. If you're the owner, your chat id is: 123456789"*.
-3. Save it:
-   ```bash
-   npx wrangler secret put OWNER_CHAT_ID   # paste that number
-   ```
-4. Send `/help`. Now it replies with the menu. `/code` shows your first code.
+| What | How |
+|---|---|
+| Device signing key (`TOKEN_SECRET`) | Generated automatically, stored in KV |
+| Webhook key (`WEBHOOK_SECRET`) | Generated automatically, stored in KV |
+| Webhook + command menu | Registered automatically the first time the site is opened |
+| Owner (`OWNER_CHAT_ID`) | Whoever messages the bot first |
+
+> Advanced: any of these can still be forced with `npx wrangler secret put NAME` — a secret always wins over the automatic value.
+
+## 6. Claim the bot
+
+1. Open the site once in a browser (the script does this for you) so the bot connects itself.
+2. Open your bot on Telegram and send `/start`.
+3. It replies *"You are now the owner of this bot"*. From now on it only obeys you.
+4. `/code` shows your first code.
+
+> Claim it right after setting it up: until someone sends the first message, the bot has no owner.
 
 ## 7. Connect your domain
 
@@ -92,8 +88,7 @@ It should show `"ok": true` twice (webhook and commands).
    ```
 3. Set `PUBLIC_URL` in `wrangler.toml` to your domain (it's the link `/share` sends).
 4. Run `npm run deploy` again.
-5. Re-run the setup on the new domain so the webhook points there:
-   `https://caution.men/setup?key=YOUR_WEBHOOK_SECRET`
+5. Open the site on the new domain once — the bot moves its webhook there automatically.
 
 > A newly registered domain can take from a few minutes to a couple of hours to start resolving.
 > The page needs **HTTPS** to request location — Cloudflare provides it automatically.
@@ -125,7 +120,7 @@ Locally the bot won't receive commands (Telegram can't reach your machine), but 
 
 | Problem | Fix |
 |---|---|
-| The bot doesn't reply | Re-run `/setup?key=...`. Check logs with `npm run logs`. |
-| The bot says it's private to *you* | `OWNER_CHAT_ID` is wrong. |
+| The bot doesn't reply | Open the site once (it re-registers the webhook). Check logs with `npm run logs`. |
+| The bot says it's private to *you* | Someone else claimed it first, or the `OWNER_CHAT_ID` secret has another id. Fix with `npx wrangler secret put OWNER_CHAT_ID`. |
 | The page doesn't ask for location | It must be HTTPS. On iPhone: Settings → Privacy → Location Services → Safari. |
 | Alerts arrive without a map | The phone took a while to get a GPS fix; the map arrives as soon as it does. |

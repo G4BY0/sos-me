@@ -18,6 +18,7 @@
 
 | Key | Contents | Lifetime |
 |---|---|---|
+| `config` | auto-generated signing/webhook keys, owner chat id, registered webhook URL | forever |
 | `state` | current code, cycle number (`gen`), rotation date, paused flag, activation counter, last SOS | forever |
 | `alert:<id>` | Telegram message id, so the live location can be moved | 2 h |
 | `rl:*` | per-IP anti-abuse counters | 10–15 min |
@@ -37,9 +38,10 @@ so **all old tokens stop working instantly** — no device list needed.
 
 ## Security
 
-- Secrets live outside the code (`wrangler secret`); `.dev.vars` and `.setup-key` are git-ignored.
+- Only `BOT_TOKEN` is a Cloudflare secret; the other keys are generated with `crypto.getRandomValues` and kept in KV. Nothing secret is in the repo.
+- Ownership is claimed by the first private chat with the bot; a `OWNER_CHAT_ID` secret overrides it.
 - Webhook protected with `X-Telegram-Bot-Api-Secret-Token` = `WEBHOOK_SECRET`.
-- `/setup` requires `?key=WEBHOOK_SECRET`.
+- The webhook registers itself on the first page load (and moves to `PUBLIC_URL` once that domain is reached).
 - The bot only accepts commands from `OWNER_CHAT_ID`.
 - Rate limits: 8 code attempts / 15 min and 10 SOS / 10 min per IP.
 - Codes avoid confusable characters (no 0/O, 1/I/L): 6 characters out of 31 ≈ 887 million combinations.
